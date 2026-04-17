@@ -1,0 +1,49 @@
+variables:
+  - group: devops-base
+
+parameters:
+  - name: project
+    type: string
+    default: project_A
+  - name: environment
+    type: string
+    default: dev
+  - name: agentName
+    type: string
+    default: default
+  - name: organization
+    type: string
+    default: leiferiksenau
+
+pool:
+  vmImage: ubuntu-latest
+
+trigger:
+  batch: true
+  branches:
+    exclude:
+      - master
+      - main
+  paths:
+    exclude:
+      - pipelines/infra_deploy_dev.yml
+      - pipelines/infra_deploy_sit.yml
+      - pipelines/infra_deploy_uat.yml
+      - pipelines/infra_deploy_prd.yml
+
+stages:
+  - stage: deploy_agent
+    displayName: Deploy AzDo agent
+    jobs:
+      - job: deploy_agent
+        displayName: Deploy AzDo agent
+        workspace:
+          clean: all
+        steps:
+          - task: SSH@0
+            displayName: Install Agent
+            inputs:
+              sshEndpoint: ssh
+              runOptions: script
+              scriptPath: ./agent-install.sh
+              args: -o "${{ parameters.organization }}" -t "$(tenant_id)" -c "$(client_id)" -s "$(client_secret)" -p "${{ parameters.project }}" -e "${{ parameters.environment }}" -n "${{ parameters.agentName }}"

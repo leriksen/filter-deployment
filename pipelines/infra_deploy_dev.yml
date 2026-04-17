@@ -1,0 +1,40 @@
+variables:
+  - group: terraform-base
+  - group: devops-base
+  - group: devops-non-prod
+  - group: devops-dev
+  - group: iqsr-authKeys-dev
+
+pool:
+  vmImage: ubuntu-22.04
+
+trigger:
+  batch: true
+  branches:
+    exclude:
+      - master
+      - main
+  paths:
+    exclude:
+      - pipelines/infra_deploy_sit.yml
+      - pipelines/infra_deploy_uat.yml
+      - pipelines/infra_deploy_prd.yml
+
+stages:
+  - template: ./templates/plan.yml
+    parameters:
+      terraform_version: $(terraform_version)
+      terraform_path:    $(terraform_path)
+      subscription_id:   $(subscription_id)
+      sa:                $(sa)
+      container:         $(container)
+      environment:       $(environment)
+      service_connection: $(service_connection)
+
+  - template: ./templates/apply.yml
+    parameters:
+      subscription_id:   $(subscription_id)
+      sa:                $(sa)
+      container:         $(container)
+      environment:       $(environment)
+      service_connection: $(service_connection)

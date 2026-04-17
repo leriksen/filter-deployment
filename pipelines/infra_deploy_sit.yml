@@ -1,0 +1,45 @@
+variables:
+  - group: terraform-base
+  - group: devops-base
+  - group: devops-non-prod
+  - group: devops-sit
+  - group: iqsr-authKeys-sit
+
+pool:
+  vmImage: ubuntu-22.04
+
+trigger: none
+
+# For PI2, we trigger on lower environments pipelines completing on non-main
+resources:
+  pipelines:
+    - pipeline: parent
+      source: Uniting.Integration.IQSR.DEV.Infrastructure
+      trigger:
+        branches:
+          exclude:
+            - master
+            - main
+            
+stages:
+  # for PI2, only deploy to sit if not on main
+  - ${{ if ne(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+    - template: ./templates/plan.yml
+      parameters:
+        terraform_version: $(terraform_version)
+        terraform_path:    $(terraform_path)
+        subscription_id:   $(subscription_id)
+        sa:                $(sa)
+        container:         $(container)
+        environment:       $(environment)
+        service_connection: $(service_connection)
+
+    - template: ./templates/apply.yml
+      parameters:
+        terraform_version: $(terraform_version)
+        terraform_path:    $(terraform_path)
+        subscription_id:   $(subscription_id)
+        sa:                $(sa)
+        container:         $(container)
+        environment:       $(environment)
+        service_connection: $(service_connection)

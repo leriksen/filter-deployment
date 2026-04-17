@@ -1,0 +1,45 @@
+variables:
+  - group: terraform-base
+  - group: devops-base
+  - group: devops-prod
+  - group: devops-prd
+  - group: iqsr-authKeys-prd
+
+pool:
+  vmImage: ubuntu-22.04
+
+trigger: none
+
+# For PI2, we never trigger on lower environments pipelines completing
+#resources:
+#  pipelines:
+#    - pipeline: parent
+#      source: Uniting.Integration.IQSR.UAT.Infrastructure
+#      trigger:
+#        branches:
+#          include:
+#            - master
+#            - main
+
+stages:
+  # for PI2, only deploy to prd if on main
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+    - template: ./templates/plan.yml
+      parameters:
+        terraform_version: $(terraform_version)
+        terraform_path:    $(terraform_path)
+        subscription_id:   $(subscription_id)
+        sa:                $(sa)
+        container:         $(container)
+        environment:       $(environment)
+        service_connection: $(service_connection)
+
+    - template: ./templates/apply.yml
+      parameters:
+        terraform_version: $(terraform_version)
+        terraform_path:    $(terraform_path)
+        subscription_id:   $(subscription_id)
+        sa:                $(sa)
+        container:         $(container)
+        environment:       $(environment)
+        service_connection: $(service_connection)
